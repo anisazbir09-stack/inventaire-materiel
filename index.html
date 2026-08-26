@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>Inventaire matériel</title>
+<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--text:#111827;--muted:#6b7280;--border:#e5e7eb;--dark:#111827;--green:#087f5b;--red:#d12b2b;--blue:#2563eb}
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;margin:0;background:var(--bg);color:var(--text)}
+.app{max-width:820px;margin:auto;padding:16px}
+h1{font-size:26px;margin:6px 0 16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:13px;color:#4b5563;margin:10px 0 6px}
+input,button{width:100%;padding:12px 14px;border-radius:11px;border:1px solid var(--border);font-size:16px}
+button{font-weight:700;cursor:pointer}
+.tabs,.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.tab{background:#fff;color:var(--text)}
+.tab.active,.scan{background:var(--dark);color:#fff;border-color:var(--dark)}
+.take{background:var(--red);color:#fff;border-color:var(--red)}
+.return{background:var(--green);color:#fff;border-color:var(--green)}
+.blue{background:var(--blue);color:#fff;border-color:var(--blue)}
+.secondary{background:#fff;color:var(--text)}
+.section{display:none}.section.active{display:block}
+.status,.device{padding:12px;border-radius:11px;margin-top:10px}
+.status{background:#f9fafb;border:1px solid var(--border)}
+.device{background:#eff6ff;border:1px solid #bfdbfe;display:none}
+.device strong{font-size:18px}
+#readerMain,#readerRegister{display:none;margin-top:12px}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:650px;font-size:13px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--border);text-align:left}
+th{font-size:11px;text-transform:uppercase;color:var(--muted)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--border)}
+.row:last-child{border-bottom:0}
+.row button{width:auto;padding:7px 10px;font-size:12px}
+.small{font-size:12px;color:var(--muted)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.tools button{width:auto;font-size:13px;padding:9px 12px}
+@media(max-width:560px){.actions{grid-template-columns:1fr}.app{padding:10px}}
+</style>
+</head>
+<body>
+<div class="app">
+<h1>📦 Inventaire matériel</h1>
+
+<div class="tabs" style="margin-bottom:14px">
+<button class="tab active" data-tab="scanSec">📷 Scanner</button>
+<button class="tab" data-tab="devicesSec">📦 Appareils</button>
+</div>
+
+<section id="scanSec" class="section active">
+<div class="card">
+<h2>👤 Personne</h2>
+<label>Nom et prénom</label>
+<input id="person" placeholder="Ex. Ahmed Benali">
+<label>Service (facultatif)</label>
+<input id="service" placeholder="Ex. Maintenance">
+</div>
+
+<div class="card">
+<h2>📷 Appareil</h2>
+<label>Code appareil</label>
+<input id="code" placeholder="Scannez ou saisissez le code">
+<button id="scanMainBtn" class="scan" style="margin-top:9px">Scanner QR / code-barres</button>
+<button id="stopMainBtn" class="secondary" style="display:none;margin-top:8px">Arrêter le scan</button>
+<div id="readerMain"></div>
+<div id="deviceBox" class="device">
+<strong id="deviceName"></strong>
+<div id="deviceCode" class="small"></div>
+</div>
+<div id="mainStatus" class="status">Prêt pour un scan.</div>
+</div>
+
+<div class="card">
+<h2>🔄 Mouvement</h2>
+<div class="actions">
+<button id="takeBtn" class="take">⬆ PRIS</button>
+<button id="returnBtn" class="return">⬇ RENDU</button>
+</div>
+</div>
+
+<div class="card">
+<h2>📋 Historique</h2>
+<div class="scroll">
+<table>
+<thead><tr><th>Date</th><th>Heure</th><th>Appareil</th><th>Code</th><th>Personne</th><th>Action</th></tr></thead>
+<tbody id="history"></tbody>
+</table>
+</div>
+<div class="tools">
+<button id="exportBtn" class="secondary">Exporter CSV</button>
+<button id="clearBtn" class="secondary">Vider l'historique</button>
+</div>
+</div>
+</section>
+
+<section id="devicesSec" class="section">
+<div class="card">
+<h2>➕ Enregistrer un appareil</h2>
+<label>Nom de l'appareil</label>
+<input id="registerName" placeholder="Ex. PC Dell 01">
+
+<label>Code-barres / QR</label>
+<input id="registerCode" placeholder="Scanner ou saisir le code">
+
+<button id="scanRegisterBtn" class="scan" style="margin-top:9px">📷 Scanner le code-barres</button>
+<button id="stopRegisterBtn" class="secondary" style="display:none;margin-top:8px">Arrêter le scan</button>
+<div id="readerRegister"></div>
+
+<div id="registerStatus" class="status">Scanne le code, ajoute le nom, puis enregistre.</div>
+
+<button id="saveDeviceBtn" class="blue" style="margin-top:10px">Enregistrer l'appareil</button>
+</div>
+
+<div class="card">
+<h2>📦 Appareils enregistrés</h2>
+<div id="deviceList"></div>
+<div id="deviceEmpty" class="small">Aucun appareil enregistré.</div>
+</div>
+</section>
+</div>
+
+<script>
+const MOVES_KEY='inv_moves_v3';
+const DEVICES_KEY='inv_devices_v3';
+let moves=JSON.parse(localStorage.getItem(MOVES_KEY)||'[]');
+let devices=JSON.parse(localStorage.getItem(DEVICES_KEY)||'{}');
+
+let qrMain=null, qrRegister=null, mainScanning=false, registerScanning=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
+
+function saveAll(){
+  localStorage.setItem(MOVES_KEY,JSON.stringify(moves));
+  localStorage.setItem(DEVICES_KEY,JSON.stringify(devices));
+  render();
+}
+function getName(code){return devices[code]?.name||''}
+function currentLoan(code){
+  for(let i=moves.length-1;i>=0;i--){
+    if(moves[i].code===code) return moves[i].action==='PRISE'?moves[i]:null;
+  }
+  return null;
+}
+function showRecognized(){
+  const c=$('code').value.trim(), n=getName(c);
+  if(!c){$('deviceBox').style.display='none'; return}
+  $('deviceBox').style.display='block';
+  $('deviceName').textContent=n||'Appareil non enregistré';
+  $('deviceCode').textContent='Code : '+c;
+  $('mainStatus').innerHTML=n ? '✅ Appareil reconnu : <b>'+esc(n)+'</b>' : '⚠️ Appareil inconnu. Va dans l’onglet Appareils pour l’enregistrer.';
+}
+$('code').addEventListener('input',showRecognized);
+
+function addMove(action){
+  const p=$('person').value.trim();
+  const s=$('service').value.trim();
+  const c=$('code').value.trim();
+  const n=getName(c);
+  if(!p)return alert('Indique le nom de la personne.');
+  if(!c)return alert('Scanne le code de l’appareil.');
+  if(!n)return alert("Cet appareil n'est pas encore enregistré. Va dans l'onglet Appareils.");
+  const loan=currentLoan(c);
+  if(action==='PRISE'&&loan)return alert('Cet appareil est déjà pris par '+loan.person+' depuis '+loan.date+' à '+loan.time+'.');
+  if(action==='RETOUR'&&!loan)return alert("Cet appareil n'est pas enregistré comme sorti.");
+  const d=new Date();
+  const date=d.toLocaleDateString('fr-FR');
+  const time=d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  moves.push({date,time,iso:d.toISOString(),code:c,deviceName:n,person:p,service:s,action});
+  saveAll();
+  $('mainStatus').textContent='✅ '+n+' '+(action==='PRISE'?'pris':'rendu')+' à '+time;
+  $('code').value=''; showRecognized();
+}
+$('takeBtn').onclick=()=>addMove('PRISE');
+$('returnBtn').onclick=()=>addMove('RETOUR');
+
+async function startScanner(target){
+  const isMain=target==='main';
+  const readerId=isMain?'readerMain':'readerRegister';
+  const startBtn=isMain?'scanMainBtn':'scanRegisterBtn';
+  const stopBtn=isMain?'stopMainBtn':'stopRegisterBtn';
+  try{
+    $(readerId).style.display='block';
+    $(startBtn).style.display='none';
+    $(stopBtn).style.display='block';
+    const qr=new Html5Qrcode(readerId);
+    if(isMain){qrMain=qr;mainScanning=true}else{qrRegister=qr;registerScanning=true}
+    await qr.start(
+      {facingMode:'environment'},
+      {fps:10,qrbox:{width:250,height:160}},
+      txt=>{
+        if(isMain){
+          $('code').value=txt; showRecognized(); stopScanner('main');
+        }else{
+          $('registerCode').value=txt;
+          const existing=getName(txt);
+          $('registerStatus').innerHTML=existing ? 'ℹ️ Ce code est déjà enregistré comme <b>'+esc(existing)+'</b>.' : '✅ Code détecté : <b>'+esc(txt)+'</b>. Ajoute maintenant le nom.';
+          stopScanner('register');
+        }
+      },
+      ()=>{}
+    );
+  }catch(e){
+    alert("Impossible d'ouvrir la caméra. Vérifie l'autorisation caméra et que le site est en HTTPS.");
+    stopScanner(target);
+  }
+}
+async function stopScanner(target){
+  const isMain=target==='main';
+  const qr=isMain?qrMain:qrRegister;
+  const scanning=isMain?mainScanning:registerScanning;
+  if(qr&&scanning){
+    try{await qr.stop()}catch(e){}
+    try{await qr.clear()}catch(e){}
+  }
+  if(isMain){
+    qrMain=null;mainScanning=false;
+    $('readerMain').style.display='none';$('scanMainBtn').style.display='block';$('stopMainBtn').style.display='none';
+  }else{
+    qrRegister=null;registerScanning=false;
+    $('readerRegister').style.display='none';$('scanRegisterBtn').style.display='block';$('stopRegisterBtn').style.display='none';
+  }
+}
+$('scanMainBtn').onclick=()=>startScanner('main');
+$('stopMainBtn').onclick=()=>stopScanner('main');
+$('scanRegisterBtn').onclick=()=>startScanner('register');
+$('stopRegisterBtn').onclick=()=>stopScanner('register');
+
+$('saveDeviceBtn').onclick=()=>{
+  const name=$('registerName').value.trim();
+  const code=$('registerCode').value.trim();
+  if(!name)return alert("Écris le nom de l'appareil.");
+  if(!code)return alert("Scanne ou saisis le code-barres.");
+  if(devices[code]&&!confirm('Ce code existe déjà. Remplacer le nom ?'))return;
+  devices[code]={name};
+  saveAll();
+  $('registerStatus').textContent='✅ Appareil enregistré : '+name;
+  $('registerName').value=''; $('registerCode').value='';
+};
+
+function deleteDevice(encoded){
+  const code=decodeURIComponent(encoded);
+  if(currentLoan(code))return alert("Impossible de supprimer cet appareil car il est actuellement sorti.");
+  if(confirm("Supprimer cet appareil ?")){delete devices[code];saveAll()}
+}
+window.deleteDevice=deleteDevice;
+
+function render(){
+  $('history').innerHTML=[...moves].reverse().map(m=>`
+    <tr>
+      <td>${esc(m.date)}</td><td>${esc(m.time)}</td><td><b>${esc(m.deviceName||getName(m.code)||'Appareil')}</b></td>
+      <td>${esc(m.code)}</td><td>${esc(m.person)}</td><td>${m.action==='PRISE'?'PRIS':'RENDU'}</td>
+    </tr>`).join('');
+  const entries=Object.entries(devices).sort((a,b)=>a[1].name.localeCompare(b[1].name));
+  $('deviceList').innerHTML=entries.map(([c,d])=>`
+    <div class="row"><div><b>${esc(d.name)}</b><div class="small">Code : ${esc(c)}</div></div>
+    <button class="secondary" onclick="deleteDevice('${encodeURIComponent(c)}')">Supprimer</button></div>`).join('');
+  $('deviceEmpty').style.display=entries.length?'none':'block';
+}
+document.querySelectorAll('.tab').forEach(btn=>btn.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));
+  btn.classList.add('active');$(btn.dataset.tab).classList.add('active');
+});
+$('exportBtn').onclick=()=>{
+  if(!moves.length)return alert('Aucun historique.');
+  const rows=[['Date','Heure','Appareil','Code','Personne','Service','Action'],...moves.map(m=>[m.date,m.time,m.deviceName,m.code,m.person,m.service,m.action])];
+  const csv=rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:'text/csv;charset=utf-8'}));
+  a.download='historique_inventaire.csv';a.click();
+};
+$('clearBtn').onclick=()=>{if(confirm("Vider tout l'historique ?")){moves=[];saveAll()}};
+render();
+</script>
+</body>
+</html>
